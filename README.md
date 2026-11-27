@@ -6,6 +6,8 @@ Supports individual TrueType and OpenType fonts with SFNT flavors `0x00010000`
 (TrueType outlines) or `OTTO` (CFF outlines). Font collections (`.ttc` and
 `.otc`) are not supported.
 
+Requires Rust 1.88 or newer to build.
+
 ## Features
 
 - Pure Rust - No C/C++ or Python dependencies
