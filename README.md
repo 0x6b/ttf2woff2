@@ -2,9 +2,7 @@
 
 A Pure Rust library and CLI for compressing TTF and OTF fonts to WOFF2 format.
 
-Supports individual TrueType and OpenType fonts with SFNT flavors `0x00010000`
-(TrueType outlines) or `OTTO` (CFF outlines). Font collections (`.ttc` and
-`.otc`) are not supported.
+Supports individual TrueType and OpenType fonts with SFNT flavors `0x00010000` (TrueType outlines) or `OTTO` (CFF outlines). Font collections (`.ttc` and `.otc`) are not supported.
 
 Requires Rust 1.88 or newer to build.
 
@@ -36,8 +34,7 @@ Options:
   -V, --version            Print version
 ```
 
-An existing output file can be overwritten, but the CLI refuses to write to the
-input file itself, including through a link to it.
+An existing output file can be overwritten, but the CLI refuses to write to the input file itself, including through a link to it.
 
 The `--threads` (`-t`) flag accepts:
 
@@ -68,18 +65,11 @@ std::fs::write("font.woff2", &woff2_data)?;
 
 ### Migrating from 0.14 to 1.0
 
-`ttf2woff2::Error` is now `#[non_exhaustive]` so future releases can add error
-variants without breaking callers. If your `match` lists every existing variant,
-add a fallback arm such as `other => return Err(other)`. Existing variants are
-unchanged, and callers that already use a fallback or propagate errors with `?`
-do not need to change.
+`ttf2woff2::Error` is now `#[non_exhaustive]` so future releases can add error variants without breaking callers. If your `match` lists every existing variant, add a fallback arm such as `other => return Err(other)`. Existing variants are unchanged, and callers that already use a fallback or propagate errors with `?` do not need to change.
 
 ### Experimental glyf/loca transformation
 
-The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca`
-transformation **disabled**. Table contents are preserved before Brotli
-compression, but their original order and offsets are not.
-This prioritizes decoder compatibility over the smallest possible file size.
+The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca` transformation **disabled**. Table contents are preserved before Brotli compression, but their original order and offsets are not. This prioritizes decoder compatibility over the smallest possible file size.
 
 To opt in through the Rust API:
 
@@ -153,8 +143,7 @@ Tests generate WOFF2 files and validate against fonttools:
 $ cargo test
 ```
 
-CI also checks that Chrome can load the CLI's default WOFF2 output for Source
-Sans 3, the regression case from [issue #30](https://github.com/0x6b/ttf2woff2/issues/30).
+CI also checks that Chrome can load the CLI's default WOFF2 output for Source Sans 3, the regression case from [issue #30](https://github.com/0x6b/ttf2woff2/issues/30).
 
 Manual validation (need [`uv`](https://docs.astral.sh/uv/) installed):
 
