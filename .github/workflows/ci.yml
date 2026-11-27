@@ -25,6 +25,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - run: cargo test --all-features
 
+  chrome:
+    name: Load default WOFF2 in Chrome
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+      - run: |
+          output="$RUNNER_TEMP/SourceSans3.woff2"
+          cargo run --locked --release -- tests/fixtures/SourceSans3-Variable.ttf -o "$output"
+          bash tests/chrome-load.sh "$output"
+
   clippy:
     name: Clippy
     runs-on: ubuntu-latest

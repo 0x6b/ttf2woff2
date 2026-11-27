@@ -11,7 +11,7 @@ documentation = "https://docs.rs/ttf2woff2"
 readme = "README.md"
 categories = ["text-processing"]
 keywords = ["fonts", "cli", "woff2", "ttf", "font-conversion"]
-exclude = ["tests/fixtures/*.ttf", "tests/fixtures/*.otf", "tests/fixtures/golden/*.woff2"]
+exclude = ["/tests/"]
 
 [lib]
 name = "ttf2woff2"
