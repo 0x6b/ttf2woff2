@@ -1,7 +1,11 @@
 use std::{io, num::ParseIntError};
 
-/// Error type for the library
+/// Error type for the library.
+///
+/// New variants may be added in future releases. When matching this error
+/// outside this crate, include a fallback arm.
 #[derive(thiserror::Error, Debug)]
+#[non_exhaustive]
 pub enum Error {
     /// Data too short for expected structure
     #[error("Data too short: {context}")]

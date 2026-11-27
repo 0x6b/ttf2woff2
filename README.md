@@ -57,6 +57,14 @@ let woff2_data = encode(&ttf_data, BrotliQuality::default())?;
 std::fs::write("font.woff2", &woff2_data)?;
 ```
 
+### Migrating from 0.14 to 1.0
+
+`ttf2woff2::Error` is now `#[non_exhaustive]` so future releases can add error
+variants without breaking callers. If your `match` lists every existing variant,
+add a fallback arm such as `other => return Err(other)`. Existing variants are
+unchanged, and callers that already use a fallback or propagate errors with `?`
+do not need to change.
+
 ### Optional glyf/loca transformation
 
 The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca`
