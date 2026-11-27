@@ -2,12 +2,16 @@
 
 A Pure Rust library and CLI for compressing TTF and OTF fonts to WOFF2 format.
 
+Supports individual TrueType and OpenType fonts with SFNT flavors `0x00010000`
+(TrueType outlines) or `OTTO` (CFF outlines). Font collections (`.ttc` and
+`.otc`) are not supported.
+
 ## Features
 
 - Pure Rust - No C/C++ or Python dependencies
 - OTF/CFF input support - CFF tables are stored untransformed (the WOFF2 specification defines no CFF transformation) and only Brotli-compressed
-- Optional glyf/loca transformation - Disabled by default for decoder compatibility
-- Preserves original glyf/loca table data when transformation is disabled (the default)
+- Experimental glyf/loca transformation - Disabled by default for decoder compatibility
+- Preserves table contents by default, but not their original order or offsets
 - Compatible with [fonttools](https://github.com/fonttools/fonttools) output
 
 ## CLI Usage
@@ -68,10 +72,11 @@ add a fallback arm such as `other => return Err(other)`. Existing variants are
 unchanged, and callers that already use a fallback or propagate errors with `?`
 do not need to change.
 
-### Optional glyf/loca transformation
+### Experimental glyf/loca transformation
 
 The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca`
-transformation **disabled**. Tables are stored as-is before Brotli compression.
+transformation **disabled**. Table contents are preserved before Brotli
+compression, but their original order and offsets are not.
 This prioritizes decoder compatibility over the smallest possible file size.
 
 To opt in through the Rust API:

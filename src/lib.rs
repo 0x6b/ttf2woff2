@@ -1,8 +1,12 @@
 //! A Pure Rust library for compressing TTF and OTF fonts to WOFF2 format.
 //!
-//! Both TrueType (`glyf`-based) and CFF-flavored OpenType (OTTO) inputs are
-//! supported. The WOFF2 specification defines no transformation for the `CFF`
-//! table, so CFF data is stored as-is and only Brotli-compressed.
+//! Supports individual TrueType and OpenType fonts with SFNT flavors
+//! `0x00010000` (TrueType outlines) or `OTTO` (CFF outlines). Font collections
+//! (`.ttc` and `.otc`) are not supported.
+//!
+//! By default, [`encode`] preserves table contents, not their original order or
+//! offsets. The [`EncodeOptions::transform_glyf_loca`] option is experimental
+//! and can produce output that some decoders reject.
 //!
 //! ## Example
 //!
