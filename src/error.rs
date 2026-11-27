@@ -15,6 +15,10 @@ pub enum Error {
     #[error("Unsupported font format: expected TTF (0x00010000) or OTF (OTTO)")]
     UnsupportedFormat,
 
+    /// Invalid SFNT structure
+    #[error("Invalid SFNT: {0}")]
+    InvalidSfnt(&'static str),
+
     /// Table extends beyond data bounds
     #[error("Table extends beyond data")]
     TableOutOfBounds,

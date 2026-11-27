@@ -1,12 +1,14 @@
 use std::{
-    fs::{read, write},
+    fs::OpenOptions,
+    io::{self, Read, Write},
     num::NonZeroUsize,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
     thread::available_parallelism,
 };
 
 use clap::Parser;
+use same_file::Handle;
 use ttf2woff2::{BrotliQuality, EncodeOptions, encode_with_options};
 
 #[derive(Parser)]
@@ -48,8 +50,12 @@ fn main() -> ExitCode {
 
     let options = EncodeOptions { quality, threads, ..EncodeOptions::default() };
 
-    let ttf_data = match read(&args.input) {
-        Ok(data) => data,
+    let mut ttf_data = Vec::new();
+    let input = match Handle::from_path(&args.input).and_then(|mut handle| {
+        handle.as_file_mut().read_to_end(&mut ttf_data)?;
+        Ok(handle)
+    }) {
+        Ok(handle) => handle,
         Err(e) => {
             eprintln!("Error reading {}: {e}", args.input.display());
             return ExitCode::FAILURE;
@@ -64,7 +70,7 @@ fn main() -> ExitCode {
         }
     };
 
-    if let Err(e) = write(&output, &woff2_data) {
+    if let Err(e) = write_output(&input, &output, &woff2_data) {
         eprintln!("Error writing {}: {e}", output.display());
         return ExitCode::FAILURE;
     }
@@ -79,4 +85,26 @@ fn main() -> ExitCode {
     );
 
     ExitCode::SUCCESS
+}
+
+fn write_output(input: &Handle, path: &Path, data: &[u8]) -> io::Result<()> {
+    // Compare the open handles before truncating, then write to that same handle.
+    let file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    let mut output = Handle::from_file(file)?;
+    if &output == input {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "output is the same file as input",
+        ));
+    }
+
+    let file = output.as_file_mut();
+    if file.metadata()?.is_file() {
+        file.set_len(0)?;
+    }
+    file.write_all(data)
 }

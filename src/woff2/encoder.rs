@@ -358,11 +358,14 @@ impl TryFrom<Encoder<'_>> for Vec<u8> {
 /// [`BrotliQuality::default`] (11) for smallest output, or a lower value for
 /// faster encoding.
 ///
+/// This checks the SFNT header and basic table directory structure, not the
+/// validity of the font as a whole. Table contents are copied without validation.
+///
 /// # Errors
 ///
-/// Returns an [`Error`] if the input is not a valid TTF or OTF font, a table
-/// extends beyond the input bounds, glyph data is malformed, or Brotli
-/// compression fails.
+/// Returns an [`Error`] if the input flavor is unsupported, the header or table
+/// directory is truncated or invalid, a table's range is out of bounds, or
+/// Brotli compression fails.
 pub fn encode(ttf_data: &[u8], quality: BrotliQuality) -> Result<Vec<u8>, Error> {
     let options = EncodeOptions { quality, ..EncodeOptions::default() };
     Encoder::new(ttf_data, options)?.try_into()
@@ -374,7 +377,8 @@ pub fn encode(ttf_data: &[u8], quality: BrotliQuality) -> Result<Vec<u8>, Error>
 /// Brotli compression via [`EncodeOptions::threads`], or to opt into the
 /// `glyf`/`loca` transformation.
 ///
-/// See [`encode`] for argument and error semantics.
+/// See [`encode`] for argument and error semantics. With the transformation
+/// enabled, malformed glyph data may also return an error.
 pub fn encode_with_options(ttf_data: &[u8], options: EncodeOptions) -> Result<Vec<u8>, Error> {
     Encoder::new(ttf_data, options)?.try_into()
 }

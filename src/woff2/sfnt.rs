@@ -23,6 +23,10 @@ impl TryFrom<&[u8]> for Sfnt {
     type Error = Error;
 
     fn try_from(data: &[u8]) -> Result<Self, Self::Error> {
+        if data.len() < 12 {
+            return Err(DataTooShort { context: "SFNT header" });
+        }
+
         let mut cursor = Cursor::new(data);
 
         let flavor = cursor
@@ -37,6 +41,9 @@ impl TryFrom<&[u8]> for Sfnt {
 
         if flavor != TTF_FLAVOR && flavor != OTTO_FLAVOR {
             return Err(Error::UnsupportedFormat);
+        }
+        if num_tables == 0 {
+            return Err(Error::InvalidSfnt("empty table directory"));
         }
 
         let mut tables = Vec::with_capacity(num_tables);
@@ -55,8 +62,7 @@ impl TryFrom<&[u8]> for Sfnt {
                 .read_u32::<BigEndian>()
                 .map_err(|_| DataTooShort { context: "table directory" })?;
 
-            let end = offset as usize + length as usize;
-            if end > data.len() {
+            if offset.checked_add(length).is_none_or(|end| end as usize > data.len()) {
                 return Err(Error::TableOutOfBounds);
             }
 

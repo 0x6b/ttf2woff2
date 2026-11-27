@@ -30,6 +30,9 @@ Options:
   -V, --version            Print version
 ```
 
+An existing output file can be overwritten, but the CLI refuses to write to the
+input file itself, including through a link to it.
+
 The `--threads` (`-t`) flag accepts:
 
 | Value         | Meaning                                                 |

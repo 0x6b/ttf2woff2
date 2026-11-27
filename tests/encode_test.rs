@@ -10,6 +10,43 @@ fn golden_dir() -> PathBuf {
     fixtures_dir().join("golden")
 }
 
+#[cfg(feature = "cli")]
+#[test]
+fn cli_overwrites_only_a_distinct_file() {
+    use std::{fs, process::Command};
+
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("overwrite-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("input.otf");
+    let alias = dir.join("alias.woff2");
+    let output = dir.join("output.woff2");
+    let original = fs::read(fixtures_dir().join("MinimalCFF-Regular.otf")).unwrap();
+    fs::write(&input, &original).unwrap();
+    fs::hard_link(&input, &alias).unwrap();
+    fs::write(&output, &original).unwrap();
+
+    let run = |output: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_ttf2woff2"))
+            .arg(&input)
+            .arg("-o")
+            .arg(output)
+            .output()
+            .unwrap()
+    };
+    let alias_result = run(&alias);
+    let after_alias = fs::read(&input).unwrap();
+    fs::write(&input, &original).unwrap();
+    let distinct_result = run(&output);
+    let actual = fs::read(&output).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
+
+    assert!(!alias_result.status.success());
+    assert_eq!(after_alias, original);
+    assert!(distinct_result.status.success(), "{:?}", distinct_result.stderr);
+    assert_eq!(actual, ttf2woff2::encode(&original, BrotliQuality::from(9)).unwrap());
+}
+
 fn test_font(name: &str) {
     let ttf_path = fixtures_dir().join(format!("{name}.ttf"));
     let golden_path = golden_dir().join(format!("{name}.woff2"));
