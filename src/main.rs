@@ -1,6 +1,6 @@
 use std::{
     fs::OpenOptions,
-    io::{self, Read, Write},
+    io::{Error, ErrorKind, Read, Result, Write},
     num::NonZeroUsize,
     path::{Path, PathBuf},
     process::ExitCode,
@@ -87,7 +87,7 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn write_output(input: &Handle, path: &Path, data: &[u8]) -> io::Result<()> {
+fn write_output(input: &Handle, path: &Path, data: &[u8]) -> Result<()> {
     // Compare the open handles before truncating, then write to that same handle.
     let file = OpenOptions::new()
         .write(true)
@@ -96,10 +96,7 @@ fn write_output(input: &Handle, path: &Path, data: &[u8]) -> io::Result<()> {
         .open(path)?;
     let mut output = Handle::from_file(file)?;
     if &output == input {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "output is the same file as input",
-        ));
+        return Err(Error::new(ErrorKind::InvalidInput, "output is the same file as input"));
     }
 
     let file = output.as_file_mut();

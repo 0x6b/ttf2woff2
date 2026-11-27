@@ -113,14 +113,16 @@ mod tests {
     #[test]
     fn test_case1_x_zero() {
         let encoded = EncodedTriplet::from(TripletInput { dx: 0, dy: 100, on_curve: true });
-        assert_eq!(encoded.flag, 0 + 0 + 1);
+        // X is zero: base flag 0, plus 1 for positive Y.
+        assert_eq!(encoded.flag, 1);
         assert_eq!(encoded.data.as_slice(), &[100]);
     }
 
     #[test]
     fn test_case2_y_zero() {
         let encoded = EncodedTriplet::from(TripletInput { dx: 100, dy: 0, on_curve: true });
-        assert_eq!(encoded.flag, 0 + 10 + 0 + 1);
+        // Y is zero: base flag 10, plus 1 for positive X.
+        assert_eq!(encoded.flag, 10 + 1);
         assert_eq!(encoded.data.as_slice(), &[100]);
     }
 
