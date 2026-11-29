@@ -1,7 +1,11 @@
 use std::{io, num::ParseIntError};
 
-/// Error type for the library
+/// Error type for the library.
+///
+/// New variants may be added in future releases. When matching this error
+/// outside this crate, include a fallback arm.
 #[derive(thiserror::Error, Debug)]
+#[non_exhaustive]
 pub enum Error {
     /// Data too short for expected structure
     #[error("Data too short: {context}")]
@@ -10,6 +14,10 @@ pub enum Error {
     /// Unsupported font format
     #[error("Unsupported font format: expected TTF (0x00010000) or OTF (OTTO)")]
     UnsupportedFormat,
+
+    /// Invalid SFNT structure
+    #[error("Invalid SFNT: {0}")]
+    InvalidSfnt(&'static str),
 
     /// Table extends beyond data bounds
     #[error("Table extends beyond data")]

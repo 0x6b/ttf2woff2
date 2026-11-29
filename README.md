@@ -2,12 +2,16 @@
 
 A Pure Rust library and CLI for compressing TTF and OTF fonts to WOFF2 format.
 
+Supports individual TrueType and OpenType fonts with SFNT flavors `0x00010000` (TrueType outlines) or `OTTO` (CFF outlines). Font collections (`.ttc` and `.otc`) are not supported.
+
+Requires Rust 1.88 or newer to build.
+
 ## Features
 
 - Pure Rust - No C/C++ or Python dependencies
 - OTF/CFF input support - CFF tables are stored untransformed (the WOFF2 specification defines no CFF transformation) and only Brotli-compressed
-- Optional glyf/loca transformation - Disabled by default for decoder compatibility
-- Preserves original glyf/loca table data when transformation is disabled (the default)
+- Experimental glyf/loca transformation - Disabled by default for decoder compatibility
+- Preserves table contents by default, but not their original order or offsets
 - Compatible with [fonttools](https://github.com/fonttools/fonttools) output
 
 ## CLI Usage
@@ -29,6 +33,8 @@ Options:
   -h, --help               Print help (see more with '--help')
   -V, --version            Print version
 ```
+
+An existing output file can be overwritten, but the CLI refuses to write to the input file itself, including through a link to it.
 
 The `--threads` (`-t`) flag accepts:
 
@@ -57,11 +63,9 @@ let woff2_data = encode(&ttf_data, BrotliQuality::default())?;
 std::fs::write("font.woff2", &woff2_data)?;
 ```
 
-### Optional glyf/loca transformation
+### Experimental glyf/loca transformation
 
-The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca`
-transformation **disabled**. Tables are stored as-is before Brotli compression.
-This prioritizes decoder compatibility over the smallest possible file size.
+The CLI, `encode`, and `EncodeOptions::default()` leave the `glyf`/`loca` transformation **disabled**. Table contents are preserved before Brotli compression, but their original order and offsets are not. This prioritizes decoder compatibility over the smallest possible file size.
 
 To opt in through the Rust API:
 
@@ -75,13 +79,7 @@ let options = EncodeOptions {
 let woff2_data = encode_with_options(&ttf_data, options)?;
 ```
 
-Enabling the transformation can reduce output size, but has a known compatibility
-issue: glyph reconstruction can increase `glyf` beyond the short `loca` offset
-limit without switching to long `loca`. Such output can be rejected by
-Chromium/Google's WOFF2 decoder, even when fontTools can read the WOFF2 directly
-([issue #30](https://github.com/0x6b/ttf2woff2/issues/30)). This is not inherently
-limited to variable fonts. If you opt in, validate the output with your target
-decoders and browsers; a successful encode or fontTools-only check is insufficient.
+Enabling the transformation can reduce output size, but has a known compatibility issue: glyph reconstruction can increase `glyf` beyond the short `loca` offset limit without switching to long `loca`. Such output can be rejected by Chromium/Google's WOFF2 decoder, even when fontTools can read the WOFF2 directly ([issue #30](https://github.com/0x6b/ttf2woff2/issues/30)). This is not inherently limited to variable fonts. If you opt in, validate the output with your target decoders and browsers; a successful encode or fontTools-only check is insufficient.
 
 For Source Sans 3 variable (646,340-byte TTF), at Brotli quality 9:
 
@@ -90,9 +88,7 @@ For Source Sans 3 variable (646,340-byte TTF), at Brotli quality 9:
 | Disabled       | 204,076 bytes | 68.43% | Loads |
 | Enabled        | 191,080 bytes | 70.44% | Rejected |
 
-Disabling it costs 12,996 bytes (+6.8% WOFF2 size) in this example. The size
-tradeoff depends on the font. `encode_no_transform` remains available and has
-the same behavior as `encode`.
+Disabling it costs 12,996 bytes (+6.8% WOFF2 size) in this example. The size tradeoff depends on the font. `encode_no_transform` remains available and has the same behavior as `encode`.
 
 ## Node.js / WASM Usage
 
@@ -116,8 +112,7 @@ fs.writeFileSync("font.woff2", woff2);
 
 ## Performance
 
-Benchmarks on NotoSansJP-Medium (17,808 glyphs, 5,729,332 bytes) on Apple M4 Pro
-(12 cores), with glyf/loca transformation enabled (`transform_glyf_loca: true`):
+Benchmarks on NotoSansJP-Medium (17,808 glyphs, 5,729,332 bytes) on Apple M4 Pro (12 cores), with glyf/loca transformation enabled (`transform_glyf_loca: true`):
 
 | Implementation   | Brotli Quality | Threads | Time (s) | Output Size (bytes) |
 | ---------------- | -------------: | ------: | -------: | ------------------: |
@@ -134,6 +129,8 @@ Tests generate WOFF2 files and validate against fonttools:
 ```console
 $ cargo test
 ```
+
+CI also checks that Chrome can load the CLI's default WOFF2 output for Source Sans 3, the regression case from [issue #30](https://github.com/0x6b/ttf2woff2/issues/30).
 
 Manual validation (need [`uv`](https://docs.astral.sh/uv/) installed):
 
@@ -152,6 +149,7 @@ $ uv run scripts/generate_golden.py
 - The [Noto Sans Japanese](https://fonts.google.com/noto/specimen/Noto+Sans+JP) font in [tests/fixtures/](tests/fixtures) is licensed under [OFL](https://fonts.google.com/noto/specimen/Noto+Sans+JP/license).
 - The [Recursive](https://github.com/arrowtype/recursive) font in [tests/fixtures/](tests/fixtures) is licensed under [OFL](https://github.com/arrowtype/recursive/blob/main/OFL.txt).
 - The [WarpnineSans](https://github.com/0x6b/warpnine-fonts) font in [tests/fixtures/](tests/fixtures) is licensed under [OFL](https://github.com/0x6b/warpnine-fonts/blob/main/OFL).
+- The [Source Sans 3 variable font from Google Fonts](https://github.com/google/fonts/tree/4591e3457ab8be6d70167aa6818922b91e78ab2d/ofl/sourcesans3) is included unmodified and licensed under the [SIL OFL 1.1](tests/fixtures/SourceSans3-OFL.txt).
 - The MinimalCFF-Regular test font in [tests/fixtures/](tests/fixtures) is generated by [scripts/generate_otf_fixture.py](scripts/generate_otf_fixture.py) and carries no third-party license.
 - Everything else is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
 
@@ -159,7 +157,7 @@ $ uv run scripts/generate_golden.py
 
 If you need byte-for-byte compatibility with Google's woff2 converter, decompression support, or WOFF1 support, consider these alternatives:
 
-- [woofwoof](https://github.com/bearcove/woofwoof) - Wraps Google's C++ woff2 library with pure Rust brotli. Supports both compression and decompression.
+- [bearcove/woofwoof](https://github.com/bearcove/woofwoof) - Wraps Google's C++ woff2 library with pure Rust brotli. Supports both compression and decompression.
 - [bodoni/woff](https://github.com/bodoni/woff) - Wraps Google's C++ woff2 and C brotli. Supports WOFF1 and WOFF2.
 
 ## Acknowledgments

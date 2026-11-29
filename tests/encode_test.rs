@@ -1,3 +1,15 @@
+#[cfg(feature = "cli")]
+use std::fs::create_dir_all;
+#[cfg(feature = "cli")]
+use std::fs::hard_link;
+#[cfg(feature = "cli")]
+use std::fs::remove_dir_all;
+#[cfg(feature = "cli")]
+use std::fs::write;
+#[cfg(feature = "cli")]
+use std::path::Path;
+#[cfg(feature = "cli")]
+use std::process::id;
 use std::{fs::read, path::PathBuf};
 
 use ttf2woff2::{BrotliQuality, EncodeOptions, encode_with_options};
@@ -8,6 +20,42 @@ fn fixtures_dir() -> PathBuf {
 
 fn golden_dir() -> PathBuf {
     fixtures_dir().join("golden")
+}
+
+#[cfg(feature = "cli")]
+#[test]
+fn cli_overwrites_only_a_distinct_file() {
+    use std::process::Command;
+
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("overwrite-{}", id()));
+    create_dir_all(&dir).unwrap();
+    let input = dir.join("input.otf");
+    let alias = dir.join("alias.woff2");
+    let output = dir.join("output.woff2");
+    let original = read(fixtures_dir().join("MinimalCFF-Regular.otf")).unwrap();
+    write(&input, &original).unwrap();
+    hard_link(&input, &alias).unwrap();
+    write(&output, &original).unwrap();
+
+    let run = |output: &Path| {
+        Command::new(env!("CARGO_BIN_EXE_ttf2woff2"))
+            .arg(&input)
+            .arg("-o")
+            .arg(output)
+            .output()
+            .unwrap()
+    };
+    let alias_result = run(&alias);
+    let after_alias = read(&input).unwrap();
+    write(&input, &original).unwrap();
+    let distinct_result = run(&output);
+    let actual = read(&output).unwrap();
+    remove_dir_all(&dir).unwrap();
+
+    assert!(!alias_result.status.success());
+    assert_eq!(after_alias, original);
+    assert!(distinct_result.status.success(), "{:?}", distinct_result.stderr);
+    assert_eq!(actual, ttf2woff2::encode(&original, BrotliQuality::from(9)).unwrap());
 }
 
 fn test_font(name: &str) {

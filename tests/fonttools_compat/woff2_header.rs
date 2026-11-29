@@ -1,4 +1,4 @@
-use ttf2woff2::{BrotliQuality, encode};
+use ttf2woff2::{BrotliQuality, Error, encode};
 
 use crate::read_test_font;
 
@@ -21,6 +21,23 @@ fn test_bad_signature_detection() {
 fn test_not_enough_data() {
     let result = encode(&[0u8; 10], BrotliQuality::from(9));
     assert!(result.is_err());
+}
+
+#[test]
+fn test_empty_table_directory_is_rejected() {
+    let mut sfnt = [0; 12];
+    sfnt[..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+    assert!(encode(&sfnt, BrotliQuality::default()).is_err());
+}
+
+#[test]
+fn test_table_range_past_end_is_rejected() {
+    let mut sfnt = [0; 28];
+    sfnt[..6].copy_from_slice(&[0, 1, 0, 0, 0, 1]);
+    sfnt[12..16].copy_from_slice(b"cmap");
+    sfnt[20..24].copy_from_slice(&u32::MAX.to_be_bytes());
+    sfnt[24..28].copy_from_slice(&2u32.to_be_bytes());
+    assert!(matches!(encode(&sfnt, BrotliQuality::default()), Err(Error::TableOutOfBounds)));
 }
 
 #[test]

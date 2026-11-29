@@ -22,16 +22,19 @@ use crate::Error;
 pub struct EncodeOptions {
     /// Brotli compression quality (0-11). Higher values produce smaller output but take longer.
     pub quality: BrotliQuality,
-    /// Apply the WOFF2 `glyf`/`loca` table transformation.
+    /// Opt into the experimental WOFF2 `glyf`/`loca` table transformation.
     ///
     /// When enabled, the `glyf` and `loca` tables are restructured per the
     /// [WOFF2 specification](https://www.w3.org/TR/WOFF2/#glyf_table_format)
     /// before Brotli compression, which typically reduces output size noticeably.
     /// Disabled by default for decoder compatibility. Enabling this can produce
     /// fonts rejected by Chromium/Google's WOFF2 decoder when reconstructed glyph
-    /// offsets exceed the short `loca` range (see issue #30).
+    /// offsets exceed the short `loca` range (see [issue #30]). Validate the
+    /// output with your target decoders before using it.
     /// The transformation is only applied when all of `glyf`, `loca`, `head`,
     /// and `maxp` tables are present; otherwise the tables are stored as-is.
+    ///
+    /// [issue #30]: https://github.com/0x6b/ttf2woff2/issues/30
     pub transform_glyf_loca: bool,
     /// Number of threads to use for the Brotli compression step.
     ///
@@ -348,21 +351,23 @@ impl TryFrom<Encoder<'_>> for Vec<u8> {
 
 /// Encode a TTF or OTF font as WOFF2 without the `glyf`/`loca` transformation.
 ///
-/// This is the recommended entry point and preserves the original table layout
-/// for decoder compatibility. Both TrueType (`glyf`-based) and CFF-flavored
-/// OpenType (OTTO) inputs are supported; the WOFF2 specification defines no
-/// transformation for the `CFF` table, so all tables of an OTF font are stored
-/// as-is.
+/// This is the recommended entry point for decoder compatibility. It preserves
+/// the input table contents before Brotli compression, but not their original
+/// order or offsets. Supports individual TrueType and OpenType fonts; font
+/// collections (`.ttc` and `.otc`) are not supported.
 ///
 /// `quality` selects the Brotli compression quality (0-11); use
 /// [`BrotliQuality::default`] (11) for smallest output, or a lower value for
 /// faster encoding.
 ///
+/// This checks the SFNT header and basic table directory structure, not the
+/// validity of the font as a whole. Table contents are copied without validation.
+///
 /// # Errors
 ///
-/// Returns an [`Error`] if the input is not a valid TTF or OTF font, a table
-/// extends beyond the input bounds, glyph data is malformed, or Brotli
-/// compression fails.
+/// Returns an [`Error`] if the input flavor is unsupported, the header or table
+/// directory is truncated or invalid, a table's range is out of bounds, or
+/// Brotli compression fails.
 pub fn encode(ttf_data: &[u8], quality: BrotliQuality) -> Result<Vec<u8>, Error> {
     let options = EncodeOptions { quality, ..EncodeOptions::default() };
     Encoder::new(ttf_data, options)?.try_into()
@@ -374,15 +379,16 @@ pub fn encode(ttf_data: &[u8], quality: BrotliQuality) -> Result<Vec<u8>, Error>
 /// Brotli compression via [`EncodeOptions::threads`], or to opt into the
 /// `glyf`/`loca` transformation.
 ///
-/// See [`encode`] for argument and error semantics.
+/// See [`encode`] for argument and error semantics. With the transformation
+/// enabled, malformed glyph data may also return an error.
 pub fn encode_with_options(ttf_data: &[u8], options: EncodeOptions) -> Result<Vec<u8>, Error> {
     Encoder::new(ttf_data, options)?.try_into()
 }
 
 /// Encode a TTF or OTF font as WOFF2 without applying the `glyf`/`loca` transformation.
 ///
-/// Tables are stored as-is before Brotli compression, preserving the original
-/// table layout. This is also the default behavior of [`encode`].
+/// This is an alias for [`encode`]. Table contents are preserved, but their
+/// original order and offsets are not.
 ///
 /// See [`encode`] for argument and error semantics.
 pub fn encode_no_transform(ttf_data: &[u8], quality: BrotliQuality) -> Result<Vec<u8>, Error> {

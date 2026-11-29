@@ -2,6 +2,7 @@
 name = "ttf2woff2"
 version = "0.14.1"
 edition = "2024"
+rust-version = "1.88"
 description = "A Pure Rust library and CLI for compressing TTF and OTF fonts to WOFF2 format."
 authors = ["kaoru <k@warpnine.io>"]
 license = "MIT OR Apache-2.0"
@@ -11,7 +12,7 @@ documentation = "https://docs.rs/ttf2woff2"
 readme = "README.md"
 categories = ["text-processing"]
 keywords = ["fonts", "cli", "woff2", "ttf", "font-conversion"]
-exclude = ["tests/fixtures/*.ttf", "tests/fixtures/*.otf", "tests/fixtures/golden/*.woff2"]
+exclude = ["/tests/"]
 
 [lib]
 name = "ttf2woff2"
@@ -24,7 +25,7 @@ required-features = ["cli"]
 
 [features]
 default = ["cli"]
-cli = ["dep:clap"]
+cli = ["dep:clap", "dep:same-file"]
 portable-float = ["brotli/portable-float"]
 
 [dependencies]
@@ -32,3 +33,4 @@ brotli = { version = "9", features = ["disable-timer"] }
 byteorder = "1"
 thiserror = "2"
 clap = { version = "4", features = ["derive"], optional = true }
+same-file = { version = "1", optional = true }
